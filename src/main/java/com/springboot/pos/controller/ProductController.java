@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/products")
@@ -22,15 +23,16 @@ public class ProductController {
         this.productService = productService;
     }
 
-//    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping
-    public ResponseEntity<ProductDto> createProduct(@Valid @RequestBody ProductDto productDto) {
+    @PostMapping(consumes = {"multipart/form-data"})
+    public ResponseEntity<ProductDto> createProduct(
+            @RequestPart("product") @Valid ProductDto productDto,
+            @RequestPart(value = "image", required = false) MultipartFile image) {
         logger.info("Creating product: {}", productDto.getName());
+        productDto.setImage(image); // Set the image in the DTO
         ProductDto response = productService.createProduct(productDto);
         logger.info("Product created with ID: {}", response.getId());
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
-
 
     @GetMapping
     public PagedResponse<ProductDto> getAllProducts(
@@ -43,7 +45,6 @@ public class ProductController {
         return productService.getAllProducts(pageNo, pageSize, sortBy, sortDir, category);
     }
 
-//    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<ProductDto> getProductById(@PathVariable(name = "id") long id) {
         logger.info("Fetching product with ID: {}", id);
@@ -51,10 +52,14 @@ public class ProductController {
         return ResponseEntity.ok(response);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PutMapping("/{id}")
-    public ResponseEntity<ProductDto> updateProduct(@Valid @RequestBody ProductDto productDto, @PathVariable(name = "id") long id) {
+//    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping(value = "/{id}", consumes = {"multipart/form-data"})
+    public ResponseEntity<ProductDto> updateProduct(
+            @PathVariable(name = "id") long id,
+            @RequestPart("product") @Valid ProductDto productDto,
+            @RequestPart(value = "image", required = false) MultipartFile image) {
         logger.info("Updating product with ID: {}", id);
+        productDto.setImage(image); // Set the image in the DTO
         ProductDto response = productService.updateProduct(productDto, id);
         logger.info("Product updated successfully: {}", response.getId());
         return new ResponseEntity<>(response, HttpStatus.OK);

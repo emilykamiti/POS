@@ -8,28 +8,42 @@ import com.springboot.pos.service.NotificationService;
 import com.springboot.pos.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ProductServiceImpl implements ProductService {
+    private static final Logger logger = LoggerFactory.getLogger(ProductServiceImpl.class);
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final SupplierRepository supplierRepository;
     private final NotificationService emailNotificationService;
     private final ModelMapper mapper;
 
+    // Define the upload directory
+    private static final String UPLOAD_DIR = "uploads/";
+
     @Override
     @Transactional
     public ProductDto createProduct(ProductDto productDto) {
+        // Handle category
         Category category = categoryRepository.findByName(productDto.getCategoryName())
                 .orElseGet(() -> {
                     Category newCategory = new Category();
@@ -37,6 +51,7 @@ public class ProductServiceImpl implements ProductService {
                     return categoryRepository.save(newCategory);
                 });
 
+        // Handle supplier
         Supplier supplier = supplierRepository.findByName(productDto.getSupplierName())
                 .orElseGet(() -> {
                     Supplier newSupplier = new Supplier();
@@ -44,6 +59,10 @@ public class ProductServiceImpl implements ProductService {
                     return supplierRepository.save(newSupplier);
                 });
 
+        // Handle image upload
+        String imageUrl = saveImage(productDto.getImage());
+
+        // Create product
         Product product = new Product();
         product.setName(productDto.getName());
         product.setPrice(productDto.getPrice());
@@ -53,7 +72,7 @@ public class ProductServiceImpl implements ProductService {
         product.setReservedStock(productDto.getReservedStock());
         product.setLowStockThreshold(productDto.getLowStockThreshold());
         product.setLowStockMinimumOrder(productDto.getLowStockMinimumOrder());
-        product.setImageUrl(productDto.getImageUrl());
+        product.setImageUrl(imageUrl);
         product.setCategory(category);
         product.setSupplier(supplier);
 
@@ -104,6 +123,7 @@ public class ProductServiceImpl implements ProductService {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "id", id));
 
+        // Handle category
         Category category = categoryRepository.findByName(productDto.getCategoryName())
                 .orElseGet(() -> {
                     Category newCategory = new Category();
@@ -111,6 +131,7 @@ public class ProductServiceImpl implements ProductService {
                     return categoryRepository.save(newCategory);
                 });
 
+        // Handle supplier
         Supplier supplier = supplierRepository.findByName(productDto.getSupplierName())
                 .orElseGet(() -> {
                     Supplier newSupplier = new Supplier();
@@ -118,6 +139,17 @@ public class ProductServiceImpl implements ProductService {
                     return supplierRepository.save(newSupplier);
                 });
 
+        // Handle image upload
+        String imageUrl = product.getImageUrl();
+        if (productDto.getImage() != null && !productDto.getImage().isEmpty()) {
+            // Delete old image if exists
+            if (imageUrl != null) {
+                deleteImage(imageUrl);
+            }
+            imageUrl = saveImage(productDto.getImage());
+        }
+
+        // Update product
         product.setName(productDto.getName());
         product.setPrice(productDto.getPrice());
         product.setStock(productDto.getStock());
@@ -126,7 +158,7 @@ public class ProductServiceImpl implements ProductService {
         product.setLowStockMinimumOrder(productDto.getLowStockMinimumOrder());
         product.setStatus(productDto.getStatus());
         product.setDescription(productDto.getDescription());
-        product.setImageUrl(productDto.getImageUrl());
+        product.setImageUrl(imageUrl);
         product.setCategory(category);
         product.setSupplier(supplier);
 
@@ -139,7 +171,52 @@ public class ProductServiceImpl implements ProductService {
     public void deleteProductById(long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "id", id));
+        // Delete image file
+        if (product.getImageUrl() != null) {
+            deleteImage(product.getImageUrl());
+        }
         productRepository.delete(product);
+    }
+
+    // Helper method to save image
+    private String saveImage(MultipartFile image) {
+        if (image == null || image.isEmpty()) {
+            return null;
+        }
+        try {
+            // Create upload directory if it doesn't exist
+            File uploadDir = new File(UPLOAD_DIR);
+            if (!uploadDir.exists()) {
+                uploadDir.mkdirs();
+            }
+
+            // Generate unique filename
+            String originalFilename = image.getOriginalFilename();
+            String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            String uniqueFilename = UUID.randomUUID().toString() + extension;
+            String filePath = UPLOAD_DIR + uniqueFilename;
+
+            // Save file
+            Path path = Paths.get(filePath);
+            Files.write(path, image.getBytes());
+
+            // Return relative path
+            return "/uploads/" + uniqueFilename;
+//            logger.info("Saved image: {}", product.getImageUrl());
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to save image: " + e.getMessage());
+        }
+    }
+
+    // Helper method to delete image
+    private void deleteImage(String imageUrl) {
+        try {
+            Path path = Paths.get(imageUrl.startsWith("/") ? "." + imageUrl : imageUrl);
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            // Log error but don't fail the operation
+            System.err.println("Failed to delete image: " + e.getMessage());
+        }
     }
 
     @Transactional
@@ -185,11 +262,6 @@ public class ProductServiceImpl implements ProductService {
         productRepository.save(product);
     }
 
-    @Transactional
-    public void saveAllProducts(List<Product> products) {
-        productRepository.saveAll(products);
-    }
-
     private void checkLowStock(Product product) {
         if (product.getLowStockThreshold() > 0 &&
                 product.getStock() < product.getLowStockThreshold()) {
@@ -231,6 +303,11 @@ public class ProductServiceImpl implements ProductService {
             return Math.max(suggestedOrder, product.getLowStockMinimumOrder());
         }
         return suggestedOrder;
+    }
+
+    @Transactional
+    public void saveAllProducts(List<Product> products) {
+        productRepository.saveAll(products);
     }
 
     private ProductDto mapToDTO(Product product) {

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../state/api';
 import { useAppContext } from '../../context/AppContext';
+import { AuthContext } from '../../utils/AuthContext'
+import { useContext } from 'react';
 
 const ProductForm = ({ product, onSubmit, onClose, mode }) => {
-  const { token } = useAppContext();
+  const { token } = useContext(AuthContext);
   const [formData, setFormData] = useState({
     name: '',
     price: 0,
@@ -28,14 +30,11 @@ const ProductForm = ({ product, onSubmit, onClose, mode }) => {
     const fetchData = async () => {
       setLoading(true);
       setError(null);
-      console.log('Fetching categories and suppliers with token:', token || 'No token');
       try {
         const [categoryResponse, supplierResponse] = await Promise.all([
           api.getCategories({ page: 0, pageSize: 100 }, token),
           api.getSuppliers({ page: 0, pageSize: 100 }, token),
         ]);
-        console.log('Category response:', categoryResponse);
-        console.log('Supplier response:', supplierResponse);
         const fetchedCategories = categoryResponse.content || [];
         const fetchedSuppliers = supplierResponse.content || [];
         setCategories(fetchedCategories);
@@ -47,7 +46,6 @@ const ProductForm = ({ product, onSubmit, onClose, mode }) => {
           setError((prev) => prev ? `${prev}. No suppliers found` : 'No suppliers found');
         }
       } catch (err) {
-        console.error('Fetch error:', err);
         setError(`Failed to load data: ${err.message}`);
       } finally {
         setLoading(false);
@@ -71,7 +69,7 @@ const ProductForm = ({ product, onSubmit, onClose, mode }) => {
         lowStockThreshold: product.lowStockThreshold || 0,
         lowStockMinimumOrder: product.lowStockMinimumOrder || 0,
       });
-      setPreviewUrl(product.imageUrl || null);
+      setPreviewUrl(product.imageUrl ? `${process.env.REACT_APP_API_URL || 'http://localhost:8080'}${product.imageUrl}` : null);
     }
   }, [product]);
 
@@ -97,27 +95,35 @@ const ProductForm = ({ product, onSubmit, onClose, mode }) => {
       setPreviewUrl(preview);
       setFormData((prev) => ({
         ...prev,
-        imageUrl: '',
+        imageUrl: '', // Clear imageUrl when new file is selected
       }));
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const formDataToSend = new FormData();
-      formDataToSend.append('product', new Blob([JSON.stringify(formData)], { type: 'application/json' }));
-      if (imageFile) {
-        formDataToSend.append('image', imageFile);
-      }
-      await onSubmit(formDataToSend);
-      if (previewUrl && previewUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(previewUrl);
-      }
-    } catch (err) {
-      setError('Error submitting form: ' + err.message);
-    }
-  };
+ const handleSubmit = async (e) => {
+   e.preventDefault();
+   setLoading(true);
+   setError(null);
+   console.log('Token:', token || 'No token');
+   console.log('Submitting formData:', formData);
+   console.log('Image file:', imageFile ? imageFile.name : 'No image');
+   try {
+     const formDataToSend = new FormData();
+     formDataToSend.append('product', new Blob([JSON.stringify(formData)], { type: 'application/json' }));
+     if (imageFile) {
+       formDataToSend.append('image', imageFile);
+     }
+     await onSubmit(formDataToSend);
+     if (previewUrl && previewUrl.startsWith('blob:')) {
+       URL.revokeObjectURL(previewUrl);
+     }
+   } catch (err) {
+     setError('Error submitting form: ' + err.message);
+     console.error('Submit error:', err);
+   } finally {
+     setLoading(false);
+   }
+ };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -142,6 +148,7 @@ const ProductForm = ({ product, onSubmit, onClose, mode }) => {
         </div>
         <div className="px-6 py-2 overflow-y-auto flex-grow">
           <form onSubmit={handleSubmit}>
+            {/* Form fields remain the same */}
             <div className="mb-4">
               <label className={`block mb-1 text-sm ${mode === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
                 Name

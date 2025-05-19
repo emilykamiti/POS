@@ -5,9 +5,12 @@ import useTableParams from '../../hooks/useTableParams';
 import { useAppContext } from '../../context/AppContext';
 import ProductForm from './ProductForm';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
+import { AuthContext } from '../../utils/AuthContext';
+import { useContext } from 'react';
 
 const Products = () => {
-  const { mode, token } = useAppContext();
+  const { mode} = useAppContext();
+  const { token } = useContext(AuthContext);
   const [data, setData] = useState({ products: [], total: 0 });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -33,17 +36,22 @@ const Products = () => {
   // Base URL for images (adjust based on your backend server)
   const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
 
-  // Fetch products
+// Fetch products
   const fetchProducts = async () => {
     setIsLoading(true);
     setError(null);
     try {
       const result = await api.getProducts({ page, pageSize, sort, search }, token);
-      setData({
-        products: result.content.map(product => ({
+      const products = result.content.map(product => {
+        const imageUrl = product.imageUrl ? `${BASE_URL}${product.imageUrl}` : null;
+        console.log(`Product ${product.id} imageUrl: ${imageUrl}`); // Debug log
+        return {
           ...product,
-          imageUrl: product.imageUrl ? `${BASE_URL}${product.imageUrl}` : null,
-        })) || [],
+          imageUrl,
+        };
+      }) || [];
+      setData({
+        products,
         total: result.totalElements || 0,
       });
     } catch (err) {
@@ -202,24 +210,41 @@ const Products = () => {
                     mode === 'dark' ? 'bg-gray-800' : 'bg-white'
                   }`}
                 >
-                  {/* Product Image */}
-                  <div className="h-48 overflow-hidden bg-gray-200 dark:bg-gray-700">
-                    {product.imageUrl ? (
-                      <img
-                        src={product.imageUrl}
-                        alt={product.name}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          e.target.src = 'https://via.placeholder.com/300x200?text=No+Image';
-                        }}
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-500 dark:text-gray-400">
-                        No Image Available
-                      </div>
-                    )}
-                  </div>
-
+                 {/* Product Image */}
+                 <div className="h-48 overflow-hidden bg-gray-200 dark:bg-gray-700 relative">
+                   {product.imageUrl ? (
+                     <img
+                       src={product.imageUrl}
+                       alt={product.name}
+                       className="w-full h-full object-cover"
+                       onError={(e) => {
+                         e.target.onerror = null; // Prevent infinite loop
+                         e.target.src = 'data:image/svg+xml;charset=UTF-8,%3Csvg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" fill="%23e5e7eb"%3E%3Crect width="300" height="200"/%3E%3Ctext x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" fill="%236b7280"%3ENo Image%3C/text%3E%3C/svg%3E';
+                       }}
+                       loading="lazy" // Add lazy loading
+                     />
+                   ) : (
+                     <div className="w-full h-full flex items-center justify-center text-gray-500 dark:text-gray-400">
+                       <svg
+                         className="w-full h-full"
+                         viewBox="0 0 300 200"
+                         xmlns="http://www.w3.org/2000/svg"
+                       >
+                         <rect width="100%" height="100%" fill="currentColor" className="opacity-20"/>
+                         <text
+                           x="50%"
+                           y="50%"
+                           dominantBaseline="middle"
+                           textAnchor="middle"
+                           fill="currentColor"
+                           className="text-sm"
+                         >
+                           No Image Available
+                         </text>
+                       </svg>
+                     </div>
+                   )}
+                 </div>
                   <div className="p-4">
                     <div className="flex justify-between items-start mb-2">
                       <h3 className="font-bold text-lg truncate">{product.name}</h3>

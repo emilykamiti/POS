@@ -6,29 +6,35 @@ import { AuthContext } from '../../utils/AuthContext';
 const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:8080';
 
 const api = {
-  getCategories: async ({ page, pageSize, sort, search }) => {
+  getCategories: async ({ page, pageSize, sort, search }, token) => {
     const response = await axios.get(`${baseUrl}/api/categories`, {
       params: { page, size: pageSize, sort, search },
+      headers: { Authorization: `Bearer ${token}` },
     });
     return response.data;
   },
-  getProducts: async ({ page, pageSize, sort, search, category }) => {
+  getProducts: async ({ page, pageSize, sort, search, category }, token) => {
     const params = { page, size: pageSize, sort, search };
     if (category && category !== 'All') {
       params.category = category;
     }
-    console.log('Fetching products with params:', params); // Debug API call
-    const response = await axios.get(`${baseUrl}/api/products`, { params });
+    console.log('Fetching products with params:', params, 'Token:', token);
+    const response = await axios.get(`${baseUrl}/api/products`, {
+      params,
+      headers: { Authorization: `Bearer ${token}` },
+    });
     return response.data;
   },
-  createSale: async (saleData) => {
-    const response = await axios.post(`${baseUrl}/api/sales`, saleData);
+  createSale: async (saleData, token) => {
+    const response = await axios.post(`${baseUrl}/api/sales`, saleData, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     return response.data;
   },
 };
 
 const Dashboard = () => {
-  const { isAuthenticated } = useContext(AuthContext);
+  const { isAuthenticated, token } = useContext(AuthContext);
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [selectedItems, setSelectedItems] = useState([]);
@@ -53,11 +59,7 @@ const Dashboard = () => {
     setIsLoading(true);
     setError(null);
     try {
-      // Fetch categories
-      const categoryResult = await api.getCategories({ page, pageSize, sort, search }).catch((err) => {
-        console.error('Categories fetch error:', err.response?.data || err);
-        throw err;
-      });
+      const categoryResult = await api.getCategories({ page, pageSize, sort, search }, token);
       const uniqueCategories = [
         ...new Set(
           categoryResult.content
@@ -65,31 +67,27 @@ const Dashboard = () => {
             ?.map((cat) => cat.name) || []
         ),
       ];
-      console.log('Fetched categories:', uniqueCategories); // Debug
+      console.log('Fetched categories:', uniqueCategories);
       setCategories(uniqueCategories);
 
-      // Fetch products
-      const productResult = await api.getProducts({
-        page,
-        pageSize,
-        sort,
-        search,
-        category: activeCategory,
-      }).catch((err) => {
-        console.error('Products fetch error:', err.response?.data || err);
-        throw err;
-      });
-
+      const productResult = await api.getProducts(
+        { page, pageSize, sort, search, category: activeCategory },
+        token
+      );
       const validProducts = productResult.content
         ?.filter((product) => product?.id && product?.name)
-        ?.map((product) => ({
-          id: product.id,
-          name: product.name,
-          price: product.price || 0,
-          category: product.category || 'Uncategorized',
-          image: product.image || './assets/default.jpeg',
-        })) || [];
-      console.log('Fetched products:', validProducts); // Debug
+        ?.map((product) => {
+          const imageUrl = product.imageUrl ? `${baseUrl}${product.imageUrl}` : './assets/default.jpeg';
+          console.log(`Product ${product.id} imageUrl: ${imageUrl}`);
+          return {
+            id: product.id,
+            name: product.name,
+            price: product.price || 0,
+            category: product.categoryName || 'Uncategorized',
+            image: imageUrl,
+          };
+        }) || [];
+      console.log('Fetched products:', validProducts);
       setProducts(validProducts);
     } catch (err) {
       const errorMessage =
@@ -100,17 +98,17 @@ const Dashboard = () => {
           : err.response?.data?.message || 'Failed to load data. Please try again.';
       setError(errorMessage);
       console.error('Fetch error:', err);
-      setProducts([]); // Reset products on error
+      setProducts([]);
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && token) {
       fetchData();
     }
-  }, [isAuthenticated, activeCategory]); // Re-fetch on category change
+  }, [isAuthenticated, token, activeCategory]);
 
   const subtotal = selectedItems.reduce(
     (sum, item) => sum + item.price * item.quantity,
@@ -165,7 +163,6 @@ const Dashboard = () => {
     setIsLoading(true);
     setError(null);
     setSuccess('');
-
     try {
       if (!customerId) {
         throw new Error('Please enter a customer ID.');
@@ -182,9 +179,7 @@ const Dashboard = () => {
         taxPercentage: taxPercentage / 100,
         customerId: parseInt(customerId),
       };
-
-      const response = await api.createSale(saleRequest);
-
+      const response = await api.createSale(saleRequest, token);
       if (response.id) {
         setSuccess(
           `Payment successful! ${
@@ -207,7 +202,7 @@ const Dashboard = () => {
         err.message === 'Please enter a customer ID.'
           ? err.message
           : err.response?.status === 400
-          ? err.response?.data?.message || 'Invalid sale request. Please check the customer ID, payment method, and items.'
+          ? err.response?.data?.message || 'Invalid sale request.'
           : err.response?.status === 401
           ? 'Unauthorized access. Please log in again.'
           : err.response?.status === 403
@@ -258,19 +253,16 @@ const Dashboard = () => {
           </div>
         </div>
       )}
-
       {error && (
         <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded">
           <p>{error}</p>
         </div>
       )}
-
       {success && (
         <div className="bg-gray-100 border-l-4 border-gray-500 text-gray-700 p-4 rounded">
           <p>{success}</p>
         </div>
       )}
-
       <div className="bg-white rounded-full p-2 shadow-md flex items-center overflow-x-auto">
         {['All', ...categories].map((category, index) => (
           <button
@@ -287,7 +279,6 @@ const Dashboard = () => {
           </button>
         ))}
       </div>
-
       <div className="flex flex-col lg:flex-row gap-6">
         <div className="flex-1 bg-white rounded-lg shadow p-4">
           <h2 className="text-lg font-semibold mb-4 text-gray-900">Menu</h2>
@@ -311,6 +302,7 @@ const Dashboard = () => {
                       alt={item.name}
                       className="w-full h-32 object-cover rounded-t-lg"
                       onError={(e) => {
+                        console.error(`Failed to load image for product ${item.id}: ${item.image}`);
                         e.target.src = './assets/default.jpeg';
                       }}
                     />
@@ -322,7 +314,7 @@ const Dashboard = () => {
                       <div className="flex justify-between items-center mt-2">
                         <button
                           onClick={() => handleAddItem(item)}
-                          className="bg-gray-700 text-white px-3 py-1 rounded hover:bg-grey-100 disabled:opacity-50"
+                          className="bg-gray-700 text-white px-3 py-1 rounded hover:bg-gray-800 disabled:opacity-50"
                           disabled={isLoading}
                         >
                           Add
@@ -354,7 +346,6 @@ const Dashboard = () => {
             </div>
           )}
         </div>
-
         <div className="w-full lg:w-1/3 bg-white rounded-lg shadow p-4 flex flex-col">
           <h2 className="text-lg font-semibold mb-4 text-gray-900">Order Details</h2>
           <div className="mb-4">
@@ -417,7 +408,6 @@ const Dashboard = () => {
               ))
             )}
           </div>
-
           <div className="mt-4 border-t border-gray-200 pt-4">
             <div className="flex justify-between items-center mb-2">
               <span className="text-sm text-gray-700">Discount:</span>
@@ -439,7 +429,6 @@ const Dashboard = () => {
                 </button>
               </div>
             </div>
-
             <div className="flex justify-between items-center mb-2">
               <span className="text-sm text-gray-700">Tax:</span>
               <div className="flex items-center gap-2">
@@ -461,7 +450,6 @@ const Dashboard = () => {
               </div>
             </div>
           </div>
-
           <div className="mt-2 border-t border-gray-200 pt-2">
             <div className="flex justify-between text-sm text-gray-700">
               <p>Subtotal</p>
@@ -482,7 +470,6 @@ const Dashboard = () => {
               <p>KES {total}</p>
             </div>
           </div>
-
           <div className="mt-4">
             <h3 className="text-md font-semibold mb-2 text-gray-900">Payment Method</h3>
             <div className="flex gap-4 mb-4">
@@ -511,7 +498,6 @@ const Dashboard = () => {
                 <span className="text-gray-700">Cash/Card</span>
               </label>
             </div>
-
             {paymentMethod === 'M-PESA' && (
               <div className="mt-2">
                 <input
@@ -536,7 +522,6 @@ const Dashboard = () => {
                 </button>
               </div>
             )}
-
             {paymentMethod === 'VISA-CARD' && (
               <div className="mt-2">
                 <input
@@ -571,7 +556,6 @@ const Dashboard = () => {
   );
 };
 
-// ProtectedRoute wrapper
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated } = useContext(AuthContext);
   return isAuthenticated ? children : <Navigate to="/login" replace />;

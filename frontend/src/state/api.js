@@ -1,5 +1,6 @@
 const BASE_URL = process.env.REACT_APP_BASE_URL || 'http://localhost:8080';
 
+
 const fetchWithAuth = async (
   endpoint,
   {
@@ -18,7 +19,8 @@ const fetchWithAuth = async (
   let url = `${BASE_URL}/${endpoint}`;
   const headers = {
     ...(token && { Authorization: `Bearer ${token}` }),
-    ...(!isMultipart && body && { 'Content-Type': 'application/json' }),
+    // Remove Content-Type for multipart to let browser set it
+    ...(!isMultipart && body && !body instanceof FormData && { 'Content-Type': 'application/json' }),
   };
 
   if (method === 'GET') {
@@ -37,7 +39,7 @@ const fetchWithAuth = async (
     const response = await fetch(url, {
       method,
       headers,
-      body: isMultipart ? body : body ? JSON.stringify(body) : undefined,
+      body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
       credentials: 'include',
     });
 
@@ -62,6 +64,8 @@ const fetchWithAuth = async (
     throw new Error(`Network error at ${endpoint}: ${error.message}`);
   }
 };
+
+// Rest of the api.js remains unchanged
 
 const api = {
   // --- Customers ---

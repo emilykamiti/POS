@@ -7,7 +7,6 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.Set;
 
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
@@ -26,7 +25,6 @@ public class ProductDto {
     @Size(min = 2, message = "name should have at least 2 characters")
     private String name;
 
-    //later update to enum.
     @NotNull
     @Pattern(regexp = "AVAILABLE|NOT_AVAILABLE",
             message = "Status must be either 'AVAILABLE' or 'NOT_AVAILABLE'")
@@ -39,7 +37,7 @@ public class ProductDto {
 
     private String imageUrl;
 
-
+    private MultipartFile image; // Add this field to handle file uploads
 
     @NotNull
     private BigDecimal price;
@@ -47,7 +45,4 @@ public class ProductDto {
     private int reservedStock;
     private String categoryName;
     private String supplierName;
-
-
 }
-
