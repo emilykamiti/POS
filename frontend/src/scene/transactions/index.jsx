@@ -55,41 +55,62 @@ const Transactions = () => {
     }, [page, pageSize, sort, search, token]);
 
   // Table columns (same as before)
-  const columns = [
-    { field: 'id', headerName: 'ID', sortable: true },
-    { field: 'checkoutRequestId',
-     headerName: 'Checkout Request ID',
-     sortable: true
-     },
-
-    {
-      field: 'amount',
-      headerName: 'Amount',
-      sortable: true,
-      render: (value, row) => `${value.toFixed(2)} ${row.currency || 'KES'}`,
-    },
-
-   { field: 'phoneNumber', headerName: 'Phone Number', sortable: true },
-    {
-      field: 'status',
-      headerName: 'Status',
-      sortable: true,
-      render: (value) => (
-        <span
-          className={`px-2 py-1 rounded-full text-xs font-semibold ${
-            value === 'SUCCESS'
-              ? 'bg-green-100 text-green-800'
-              : value === 'PENDING'
-              ? 'bg-yellow-100 text-yellow-800'
-              : 'bg-red-100 text-red-800'
-          }`}
-        >
-          {value}
-        </span>
-      ),
-    },
-
-  ];
+const columns = [
+  {
+    field: 'id',
+    headerName: 'ID',
+    sortable: true,
+    width: 'w-16', // Fixed width for short IDs
+  },
+  {
+    field: 'checkoutRequestId',
+    headerName: 'Checkout Request ID',
+    sortable: true,
+    width: 'w-48', // Wider for long IDs
+    render: (value) => (
+      <span className="truncate block" title={value}>
+        {value}
+      </span>
+    ),
+  },
+  {
+    field: 'amount',
+    headerName: 'Amount',
+    sortable: true,
+    width: 'w-24', // Moderate width for currency
+    render: (value, row) => `${value.toFixed(2)} ${row.currency || 'KES'}`,
+  },
+  {
+    field: 'phoneNumber',
+    headerName: 'Phone Number',
+    sortable: true,
+    width: 'w-32', // Moderate width for phone numbers
+    render: (value) => (
+      <span className="truncate block" title={value}>
+        {value}
+      </span>
+    ),
+  },
+  {
+    field: 'status',
+    headerName: 'Status',
+    sortable: true,
+    width: 'w-24', // Fixed width for badges
+    render: (value) => (
+      <span
+        className={`px-2 py-1 rounded-full text-xs font-semibold truncate ${
+          value === 'SUCCESS'
+            ? 'bg-green-100 text-green-800'
+            : value === 'PENDING'
+            ? 'bg-yellow-100 text-yellow-800'
+            : 'bg-red-100 text-red-800'
+        }`}
+      >
+        {value}
+      </span>
+    ),
+  },
+];
 
   return (
     <div

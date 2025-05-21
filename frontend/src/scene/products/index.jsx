@@ -44,7 +44,7 @@ const Products = () => {
       const result = await api.getProducts({ page, pageSize, sort, search }, token);
       const products = result.content.map(product => {
         const imageUrl = product.imageUrl ? `${BASE_URL}${product.imageUrl}` : null;
-        console.log(`Product ${product.id} imageUrl: ${imageUrl}`); // Debug log
+        console.log(`Product ${product.id} imageUrl: ${imageUrl}`);
         return {
           ...product,
           imageUrl,

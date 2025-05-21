@@ -16,14 +16,11 @@ const DashboardHeader = ({ pageTitle }) => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-
-
   const handleLogout = () => {
     localStorage.removeItem("token");
     setIsDropdownOpen(false);
     navigate("/login");
   };
-
 
   return (
     <div className="bg-gray-200 flex justify-center p-4">
@@ -34,20 +31,8 @@ const DashboardHeader = ({ pageTitle }) => {
 
         {/* Center: Navigation Links */}
         <nav className="flex-1 flex justify-center space-x-8">
-          <Link to="/" className="text-gray-600 hover:text-gray-800">
-            Home
-          </Link>
-          <Link to="/login" className="text-gray-600 hover:text-gray-800">
-           Login
-          </Link>
-          <Link to="/SignUp" className="text-gray-600 hover:text-gray-800">
-           SignUp
-          </Link>
           <Link to="/logout" className="text-gray-600 hover:text-gray-800">
             LogOut
-          </Link>
-           <Link to="/dashboard" className="text-gray-600 hover:text-gray-800">
-             Dashboard
           </Link>
         </nav>
 

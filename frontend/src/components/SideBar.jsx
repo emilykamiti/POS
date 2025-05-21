@@ -1,10 +1,6 @@
 import React, { useEffect, useState, useContext } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  FiHome, FiShoppingCart, FiUsers,
-  FiFileText, FiDollarSign, FiTrendingUp,
-  FiLogOut
-} from 'react-icons/fi';
+import { FiHome, FiShoppingCart, FiUsers, FiFileText, FiDollarSign, FiTrendingUp, FiLogOut } from 'react-icons/fi';
 import profileImage from '../assets/default.jpg';
 import { AuthContext } from '../utils/AuthContext';
 import api from '../state/api';
@@ -15,6 +11,7 @@ const navItems = [
   { text: 'Products', icon: <FiShoppingCart /> },
   { text: 'Sales', icon: <FiFileText /> },
   { text: 'Customers', icon: <FiUsers /> },
+  { text: 'Transactions', icon: <FiDollarSign /> },
   { text: 'Management', icon: null },
   { text: 'Overview', icon: <FiTrendingUp /> },
 ];
@@ -40,7 +37,7 @@ const Sidebar = () => {
           return;
         }
 
-        // If no authUser but we have a token, fetch from API
+  // If no authUser but we have a token, fetch from API
         if (token) {
           const data = await api.getCurrentUser(token);
           setUserData(data);

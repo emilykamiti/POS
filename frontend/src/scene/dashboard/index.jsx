@@ -227,7 +227,7 @@ const Dashboard = () => {
     processPayment({ method: 'M-PESA' });
   };
 
-  const handleVisaCardPayment = () => {
+  const handleCashPayment = () => {
     const received = parseFloat(amountReceived) || 0;
     if (received < total) {
       setError('Amount received is less than the total.');
@@ -237,7 +237,7 @@ const Dashboard = () => {
       setError('No items selected for payment.');
       return;
     }
-    processPayment({ method: 'VISA-CARD' });
+    processPayment({ method: 'CASH' });
   };
 
   if (!isAuthenticated) {
@@ -263,6 +263,8 @@ const Dashboard = () => {
           <p>{success}</p>
         </div>
       )}
+
+
       <div className="bg-white rounded-full p-2 shadow-md flex items-center overflow-x-auto">
         {['All', ...categories].map((category, index) => (
           <button
@@ -346,7 +348,7 @@ const Dashboard = () => {
             </div>
           )}
         </div>
-        <div className="w-full lg:w-1/3 bg-white rounded-lg shadow p-4 flex flex-col">
+        <div className="w-full lg:w-1/3 bg-gray-200 rounded-lg shadow p-4 flex flex-col">
           <h2 className="text-lg font-semibold mb-4 text-gray-900">Order Details</h2>
           <div className="mb-4">
             <label htmlFor="customerId" className="block text-sm font-medium text-gray-700">
@@ -489,13 +491,13 @@ const Dashboard = () => {
                 <input
                   type="radio"
                   name="paymentMethod"
-                  value="VISA-CARD"
-                  checked={paymentMethod === 'VISA-CARD'}
-                  onChange={() => setPaymentMethod('VISA-CARD')}
+                  value="CASH"
+                  checked={paymentMethod === 'CASH'}
+                  onChange={() => setPaymentMethod('CASH')}
                   className="mr-2"
                   disabled={isLoading || selectedItems.length === 0}
                 />
-                <span className="text-gray-700">Cash/Card</span>
+                <span className="text-gray-700">Cash</span>
               </label>
             </div>
             {paymentMethod === 'M-PESA' && (
@@ -522,7 +524,7 @@ const Dashboard = () => {
                 </button>
               </div>
             )}
-            {paymentMethod === 'VISA-CARD' && (
+            {paymentMethod === 'CASH' && (
               <div className="mt-2">
                 <input
                   type="number"
@@ -536,7 +538,7 @@ const Dashboard = () => {
                 />
                 <p className="text-sm mb-2 text-gray-700">Change: KES {change}</p>
                 <button
-                  onClick={handleVisaCardPayment}
+                  onClick={handleCashPayment}
                   className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50"
                   disabled={
                     isLoading ||

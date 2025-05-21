@@ -36,7 +36,7 @@ const DataTable = ({
 
   const handleSearch = (e) => {
     setSearchQuery(e.target.value);
-    setPage(0); // Reset to first page on search
+    setPage(0);
   };
 
   const handleExport = (format) => {
@@ -99,17 +99,6 @@ const DataTable = ({
       {/* Search and Action Buttons */}
       <div className="flex items-center justify-end p-4">
         <div className="flex items-center gap-4">
-          <div className="relative w-80">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={handleSearch}
-              placeholder="Search..."
-              className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 bg-white shadow focus:outline-none focus:ring-2 focus:ring-gray-300 dark:bg-gray-800 dark:border-gray-600 dark:text-white transition"
-              aria-label="Search data"
-            />
-          </div>
           <div className="flex gap-2">
             <div className="group relative">
               <button
@@ -162,7 +151,7 @@ const DataTable = ({
       </div>
 
       {/* Data as Card-like Rows */}
-      <div className="overflow-x-auto">
+
         <div className="space-y-4">
           {paginatedData.map((row) => (
             <div
@@ -205,7 +194,7 @@ const DataTable = ({
             </div>
           ))}
         </div>
-      </div>
+
 
       {/* Pagination */}
       <div className="flex justify-between items-center mt-8 px-4 py-2">
